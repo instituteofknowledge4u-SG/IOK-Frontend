@@ -19,6 +19,8 @@ import { COUNTRIES } from "../util/Countries";
 import { getStudentId } from "../util/getStudentId";
 import { generateSlug } from "../util/generateSlug";
 import { Image } from "../assets/Image";
+import instituteLogo from "../assets/logo.png";
+import { api } from "../api/api";
 import {
   canTeacherAccessStudent,
   filterBatchesForTeacher,
@@ -137,6 +139,8 @@ const ProfilePage = () => {
   const [showProgress, setShowProgress] = useState(true);
   const [showBatches, setShowBatches] = useState(true);
   const [showDocuments, setShowDocuments] = useState(true);
+  const [feeHistories, setFeeHistories] = useState({});
+  const [feeReceiptLoading, setFeeReceiptLoading] = useState(false);
 
   // Modals & Viewers
   const [activeDocument, setActiveDocument] = useState(null);
@@ -476,6 +480,80 @@ const ProfilePage = () => {
     if (!dateString) return "-";
     return new Date(dateString).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
   }, []);
+
+  useEffect(() => {
+    if (!profileData?._id || !isTargetStudent) return;
+    let active = true;
+    const courses = (profileData.mainClasses || []).filter((course) => course && typeof course === "object" && (course._id || course.id));
+    if (!courses.length) { setFeeHistories({}); return; }
+    setFeeReceiptLoading(true);
+    Promise.all(courses.map(async (course) => {
+      const id = course._id || course.id;
+      try {
+        const response = await api.get(`/fees/history/${id}/${profileData._id}`);
+        const raw = response.data;
+        const payload = raw?.data || raw || {};
+        const history = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : payload.fees || payload.feeHistory || payload.history || payload.payments || [];
+        return [String(id), Array.isArray(history) ? history : []];
+      } catch { return [String(id), []]; }
+    })).then((entries) => { if (active) setFeeHistories(Object.fromEntries(entries)); })
+      .finally(() => { if (active) setFeeReceiptLoading(false); });
+    return () => { active = false; };
+  }, [profileData?._id, profileData?.mainClasses, isTargetStudent]);
+
+  const buildFeeReceipt = () => {
+    const now = new Date();
+    const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const monthLabel = (date) => date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    const parseMonth = (value) => {
+      const parsed = new Date(`${String(value || "").trim()} 1`);
+      return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+    };
+    const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+    const eligibleCourseNames = new Set([
+      "Coaching - GCC XI STUDENTS",
+      "R.K. Self Employed Ladies Tailoring",
+      "S.K. Self Employed Ladies Tailoring",
+      "M.K. Self Employed Ladies Tailoring",
+    ]);
+    const courseMap = new Map((profileData.mainClasses || []).map((item) => typeof item === "object" ? item : allClass?.find((c) => String(c._id) === String(item))).filter((course) => course && eligibleCourseNames.has(String(course.name || course.courseName || course.title || "").trim())).map((course) => [String(course._id), course]));
+    const courses = [...courseMap.values()];
+    const isSuccessful = (record) => Boolean(record && (record.PaidAt || record.paidAt || String(record.status || "").toLowerCase() === "paid" || String(record.paymentStatus || "").toLowerCase() === "paid"));
+    const recordMonth = (record) => parseMonth(record?.month) || (record?.PaidAt || record?.paidAt || record?.paymentDate ? new Date(new Date(record.PaidAt || record.paidAt || record.paymentDate).getFullYear(), new Date(record.PaidAt || record.paidAt || record.paymentDate).getMonth(), 1) : null);
+    let feeTotal = 0, fineTotal = 0;
+    const details = courses.map((course) => {
+      const records = feeHistories[String(course._id)] || [];
+      const successfulRecords = records.filter(isSuccessful);
+      const latestSuccessfulMonth = successfulRecords.map(recordMonth).filter(Boolean).sort((a, b) => b - a)[0];
+      const enrollment = new Date(course.startDate || course.admissionDate || profileData.admissionDate || profileData.createdAt || currentMonth);
+      let cursor = latestSuccessfulMonth ? new Date(latestSuccessfulMonth.getFullYear(), latestSuccessfulMonth.getMonth() + 1, 1) : new Date(enrollment.getFullYear(), enrollment.getMonth(), 1);
+      const monthlyFee = Number(course.fees) || 0;
+      const dues = [];
+      while (cursor < currentMonth) {
+        const key = monthKey(cursor);
+        const paid = successfulRecords.some((record) => { const d = recordMonth(record); return d && monthKey(d) === key; });
+        if (!paid && monthlyFee > 0) {
+          const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          const fine = monthKey(cursor) === monthKey(previousMonth) ? 0 : 100;
+          dues.push({ month: monthLabel(cursor), fee: monthlyFee, fine }); feeTotal += monthlyFee; fineTotal += fine;
+        }
+        cursor.setMonth(cursor.getMonth() + 1);
+      }
+      return { name: course.name || course.courseName || course.title || "Course", lastPayment: latestSuccessfulMonth ? monthLabel(latestSuccessfulMonth) : "None", dues };
+    });
+    const payments = courses.flatMap((course) => (feeHistories[String(course._id)] || []).filter(isSuccessful).map((record) => ({
+      month: record.month || (recordMonth(record) ? monthLabel(recordMonth(record)) : "—"), amount: Number(record.paidAmount ?? record.amountPaid ?? record.amount ?? record.fees ?? course.fees) || 0,
+      date: record.PaidAt || record.paidAt || record.paymentDate || "", paid: true,
+    }))).sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 3);
+    const lastSuccessfulPayment = payments[0]?.month || "None";
+    const rows = details.flatMap((course) => course.dues.map((due) => `<tr><td>${escapeHtml(course.name)}</td><td>${escapeHtml(due.month)}</td><td>${money(due.fee)}</td><td>${money(due.fine)}</td><td>${money(due.fee + due.fine)}</td></tr>`)).join("") || `<tr><td colspan="5" class="empty">No previous-month fees are outstanding.</td></tr>`;
+    const paymentRows = payments.map((p) => `<tr><td>${escapeHtml(p.month)}</td><td>${money(p.amount)}</td><td>${p.date ? escapeHtml(new Date(p.date).toLocaleDateString("en-IN")) : "—"}</td><td>${p.paid ? "Paid" : "Pending"}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">No payment records available.</td></tr>`;
+    const grandTotal = feeTotal + fineTotal;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Fee Due Notice - ${escapeHtml(profileData.name)}</title><style>
+      @page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;width:210mm;height:297mm;font-family:Arial,sans-serif;color:#20283a;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{width:210mm;height:297mm;padding:13mm 14mm;overflow:hidden;background:#fff;border-top:8mm solid #183b68}.brand{display:flex;align-items:center;gap:5mm;border-bottom:1px solid #d5deea;padding-bottom:3mm}.brand-logo{width:27mm;height:27mm;object-fit:contain;flex:0 0 27mm}.brand-copy{text-align:center;flex:1;color:#183b68}.brand-copy h1{margin:0;font-size:20px;letter-spacing:.8px}.brand-copy h2{margin:1mm 0 0;font-size:10px;text-transform:uppercase}.brand-copy p{margin:1mm 0 0;font-size:8.5px;line-height:1.35}.brand-issued{width:24mm;font-size:8px;color:#667085;text-align:right;line-height:1.5}.title{margin:5mm 0 4mm;background:#eef3f9;border-left:4px solid #c99d42;padding:3mm 5mm}.title h2{margin:0;font-size:17px;color:#183b68}.title p{margin:1.5mm 0 0;font-size:10px;color:#596579}.student{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:3mm 8mm;padding:3mm 5mm;border:1px solid #d8e0e9;margin-bottom:4mm;font-size:10px}.student-photo{width:24mm;height:28mm;object-fit:cover;border:1px solid #d8e0e9;border-radius:2mm;grid-column:3;grid-row:1/4}.student b{color:#657286;font-size:8px;text-transform:uppercase;display:block;margin-bottom:1mm}.section{margin:3mm 0 2mm;color:#183b68;font-size:11px;text-transform:uppercase;letter-spacing:.5px}table{width:100%;border-collapse:collapse;font-size:9px}th{background:#183b68;color:#fff;text-align:left;padding:2mm 2mm;font-size:8px}td{padding:1.8mm 2mm;border-bottom:1px solid #e2e7ed}tr:nth-child(even) td{background:#f7f9fc}.empty{text-align:center;color:#7b8492;padding:4mm}.summary{margin:4mm 0 0 auto;width:83mm;border:1px solid #d4dce6;padding:2mm 4mm}.sumrow{display:flex;justify-content:space-between;padding:1.5mm 0;font-size:10px}.grand{margin:1.5mm -4mm -2mm;padding:3mm 4mm;background:#183b68;color:#fff;font-size:14px;font-weight:bold}.sheet{position:relative}@media screen{body{margin:20px auto;box-shadow:0 2px 18px #0002}}.sheet{height:auto;min-height:297mm;overflow:visible}html,body{height:auto;min-height:100%}.policy{border:1px solid #d5deea;padding:2.5mm 4mm;font-size:8px;line-height:1.35;break-inside:avoid;margin-top:4mm}.policy h3{margin:0 0 1.5mm}.policy p{margin:1mm 0}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:1mm 5mm;margin-top:2mm}.signatures p{margin:0}.official-note{font-size:7.5px!important;color:#596579;margin-top:2mm!important}.policy-title{color:#183b68;font-size:10px;margin:0 0 1mm}.foot{display:none}</style></head><body><main class="sheet"><div class="brand"><img class="brand-logo" src="${escapeHtml(instituteLogo)}" alt="INSTITUTE OF KNOWLEDGE logo"><div class="brand-copy"><h1>INSTITUTE OF KNOWLEDGE</h1><h2>INTERNATIONAL LEVEL SKILL DEVELOPMENT TRAINING INSTITUTE</h2><p>Lauhati, Rajarhat, North 24 Parganas, Kolkata – 700135, W.B., India<br>Phone: +91-7278957733</p></div><div class="brand-issued">FEE NOTICE<br>Issued ${now.toLocaleDateString("en-IN")}</div></div><div class="title"><h2>Fee Due Receipt</h2><p>Outstanding fees through ${new Date(now.getFullYear(), now.getMonth()-1, 1).toLocaleDateString("en-IN", {month:"long",year:"numeric"})}</p></div><div class="student"><div><b>Student Name</b>${escapeHtml(profileData.name || "—")}</div><div><b>Student ID</b>${escapeHtml(getStudentId(profileData) || profileData.studentId || "—")}</div><div><b>Father’s Name</b>${escapeHtml(profileData.fatherName || profileData.fathersName || "—")}</div><div><b>Phone Number</b>${escapeHtml(profileData.phone || profileData.phoneNumber || "—")}</div><div><b>Last Successful Payment</b>${escapeHtml(lastSuccessfulPayment)}</div>${profileData.profilePic || profileData.profilePicture ? `<img class="student-photo" src="${escapeHtml(getAbsoluteUrl(profileData.profilePic || profileData.profilePicture))}" alt="Student photo">` : `<div class="student-photo" style="display:flex;align-items:center;justify-content:center;color:#8a94a3;font-size:9px">Photo unavailable</div>`}</div><h3 class="section">Last three successful payments</h3><table><thead><tr><th>Payment Month</th><th>Amount Paid</th><th>Payment Date</th><th>Status</th></tr></thead><tbody>${paymentRows}</tbody></table><h3 class="section">Outstanding fee breakdown</h3><table><thead><tr><th>Course</th><th>Due Month</th><th>Course Fee</th><th>Late Fine</th><th>Total Due</th></tr></thead><tbody>${rows}</tbody></table><div class="summary"><div class="sumrow"><span>Outstanding course fees</span><b>${money(feeTotal)}</b></div><div class="sumrow"><span>Total late fines</span><b>${money(fineTotal)}</b></div><div class="sumrow grand"><span>GRAND TOTAL DUE</span><span>${money(grandTotal)}</span></div></div><section class="policy"><h3 class="policy-title">05 / OFFICIAL PAYMENT POLICY</h3><p><strong>Early payment:</strong> Current month 1–20: 20% | 21–25: 10% | 26–month end: 5%. Following month 1–10: full fee. Discounts apply only to the current month fee.</p><p><strong>Late payment:</strong> From the 11th of the following month, ₹10/day per unpaid month, capped at ₹100 per month. From the 21st, unpaid dues trigger class suspension and Tuition ID block. Reactivation requires full settlement and administrative authorization.</p><div class="signatures"><p>Official seal: __________________</p><p><strong>FOR INSTITUTE OF KNOWLEDGE</strong></p><p>Authorized signatory: __________________</p><p>Name &amp; designation: __________________</p></div><p class="official-note">This is a computer-generated official fee statement issued by INSTITUTE OF KNOWLEDGE. All payment details are subject to verification against the institute’s official records.</p></section></main><script>window.onload=()=>setTimeout(()=>window.print(),250);</script></body></html>`;
+    setPreviewTitle("Fee Due Receipt"); setPreviewHtml(html);
+  };
 
   const escapeHtml = useCallback((value = "") => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"), []);
 
@@ -868,6 +946,12 @@ const ProfilePage = () => {
 
               {isTargetStudent && (
                 <>
+                  <section className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+                    <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div><h3 className="text-xl font-bold flex items-center gap-2"><FileText className="text-primary" size={22} /> Fee Due Receipt</h3><p className="text-sm text-muted-foreground mt-1">Generate a one-page receipt using this student’s course and payment history.</p></div>
+                      <button type="button" onClick={buildFeeReceipt} disabled={feeReceiptLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 font-semibold hover:opacity-90 disabled:opacity-60"><Printer size={17} />{feeReceiptLoading ? "Loading payment history…" : "Generate / Print PDF"}</button>
+                    </div>
+                  </section>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between px-1">
                       <h3 className="text-xl font-bold text-foreground flex items-center gap-2"><BookOpen className="text-primary" size={22} /> Enrolled Course Progress</h3>

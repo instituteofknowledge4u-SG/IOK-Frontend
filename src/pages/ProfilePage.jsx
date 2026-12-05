@@ -528,7 +528,23 @@ const ProfilePage = () => {
       const records = feeHistories[String(course._id)] || [];
       const successfulRecords = records.filter(isSuccessful);
       const latestSuccessfulMonth = successfulRecords.map(recordMonth).filter(Boolean).sort((a, b) => b - a)[0];
-      const enrollment = new Date(course.startDate || course.admissionDate || profileData.admissionDate || profileData.createdAt || currentMonth);
+      // A course's startDate is the class start, which may be much earlier than
+      // when this student joined. Prefer the student's enrollment date so we
+      // don't create dues for months before they enrolled.
+      const enrollmentValue =
+        course.admissionDate ||
+        course.joinDate ||
+        course.enrolledAt ||
+        course.createdAt ||
+        profileData.admissionDate ||
+        profileData.joinDate ||
+        profileData.createdAt ||
+        course.startDate ||
+        currentMonth;
+      const enrollmentDate = new Date(enrollmentValue);
+      const enrollment = Number.isNaN(enrollmentDate.getTime())
+        ? currentMonth
+        : enrollmentDate;
       let cursor = latestSuccessfulMonth ? new Date(latestSuccessfulMonth.getFullYear(), latestSuccessfulMonth.getMonth() + 1, 1) : new Date(enrollment.getFullYear(), enrollment.getMonth(), 1);
       const monthlyFee = Number(course.fees) || 0;
       const dues = [];

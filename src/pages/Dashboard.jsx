@@ -42,12 +42,35 @@ const CHART_COLORS = [
 // REUSABLE UI COMPONENTS (CARDS & SKELETONS)
 // ==========================================
 
-const KpiCard = ({ title, value, icon: Icon, trend, colorType = "primary", isLoading }) => {
+const KpiCard = ({
+  title,
+  value,
+  icon: Icon,
+  trend,
+  colorType = "primary",
+  isLoading,
+}) => {
   const colorStyles = {
-    primary: { bg: "bg-primary/10", text: "text-primary", border: "border-primary/20" },
-    success: { bg: "bg-success/10", text: "text-success", border: "border-success/20" },
-    warning: { bg: "bg-warning/10", text: "text-warning", border: "border-warning/20" },
-    destructive: { bg: "bg-destructive/10", text: "text-destructive", border: "border-destructive/20" },
+    primary: {
+      bg: "bg-primary/10",
+      text: "text-primary",
+      border: "border-primary/20",
+    },
+    success: {
+      bg: "bg-success/10",
+      text: "text-success",
+      border: "border-success/20",
+    },
+    warning: {
+      bg: "bg-warning/10",
+      text: "text-warning",
+      border: "border-warning/20",
+    },
+    destructive: {
+      bg: "bg-destructive/10",
+      text: "text-destructive",
+      border: "border-destructive/20",
+    },
   };
 
   const style = colorStyles[colorType] || colorStyles.primary;
@@ -59,14 +82,18 @@ const KpiCard = ({ title, value, icon: Icon, trend, colorType = "primary", isLoa
     >
       <div className="flex justify-between items-start mb-4">
         <div>
-          <p className="text-sm font-medium text-muted-foreground mb-1">{title}</p>
+          <p className="text-sm font-medium text-muted-foreground mb-1">
+            {title}
+          </p>
           {isLoading ? (
             <div className="h-8 w-20 bg-muted animate-pulse rounded-md mt-1"></div>
           ) : (
             <h3 className="text-3xl font-bold text-foreground">{value}</h3>
           )}
         </div>
-        <div className={`p-3 rounded-xl border ${style.bg} ${style.border} ${style.text}`}>
+        <div
+          className={`p-3 rounded-xl border ${style.bg} ${style.border} ${style.text}`}
+        >
           <Icon size={24} />
         </div>
       </div>
@@ -100,19 +127,37 @@ const TableSkeleton = () => (
     <table className="w-full text-sm text-left border-collapse">
       <thead className="text-muted-foreground bg-muted/30 border-b border-border/50">
         <tr>
-          {["Student ID", "Student Name", "Address", "Course", "Admission Date"].map((th) => (
-            <th key={th} className="py-3 px-4 font-semibold whitespace-nowrap">{th}</th>
+          {[
+            "Student ID",
+            "Student Name",
+            "Address",
+            "Course",
+            "Admission Date",
+          ].map((th) => (
+            <th key={th} className="py-3 px-4 font-semibold whitespace-nowrap">
+              {th}
+            </th>
           ))}
         </tr>
       </thead>
       <tbody className="divide-y divide-border/50">
         {[1, 2, 3, 4, 5].map((i) => (
           <tr key={i} className="animate-pulse">
-            <td className="py-3 px-4"><div className="h-4 w-4 bg-muted rounded"></div></td>
-            <td className="py-3 px-4"><div className="h-4 w-32 bg-muted rounded"></div></td>
-            <td className="py-3 px-4"><div className="h-4 w-20 bg-muted rounded"></div></td>
-            <td className="py-3 px-4"><div className="h-4 w-40 bg-muted rounded"></div></td>
-            <td className="py-3 px-4"><div className="h-4 w-24 bg-muted rounded"></div></td>
+            <td className="py-3 px-4">
+              <div className="h-4 w-4 bg-muted rounded"></div>
+            </td>
+            <td className="py-3 px-4">
+              <div className="h-4 w-32 bg-muted rounded"></div>
+            </td>
+            <td className="py-3 px-4">
+              <div className="h-4 w-20 bg-muted rounded"></div>
+            </td>
+            <td className="py-3 px-4">
+              <div className="h-4 w-40 bg-muted rounded"></div>
+            </td>
+            <td className="py-3 px-4">
+              <div className="h-4 w-24 bg-muted rounded"></div>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -129,7 +174,10 @@ const ChartSkeleton = () => (
 const TeacherBatchSkeleton = () => (
   <div className="space-y-3">
     {[1, 2, 3].map((i) => (
-      <div key={i} className="p-4 border border-border rounded-xl shadow-sm animate-pulse">
+      <div
+        key={i}
+        className="p-4 border border-border rounded-xl shadow-sm animate-pulse"
+      >
         <div className="flex justify-between items-start mb-2">
           <div className="flex flex-col gap-2">
             <div className="h-5 w-32 bg-muted rounded"></div>
@@ -145,7 +193,10 @@ const TeacherBatchSkeleton = () => (
 const StudentScheduleSkeleton = () => (
   <div className="space-y-3">
     {[1, 2, 3].map((i) => (
-      <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-muted/30 border border-border rounded-xl shadow-sm animate-pulse">
+      <div
+        key={i}
+        className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-muted/30 border border-border rounded-xl shadow-sm animate-pulse"
+      >
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-lg bg-muted border border-border/50 shrink-0"></div>
           <div className="flex flex-col gap-2">
@@ -177,7 +228,7 @@ const AdminDashboard = ({
 
     const monthsData = [];
     const today = new Date();
-    let totalRecentEnrollments = 0; 
+    let totalRecentEnrollments = 0;
 
     for (let i = 5; i >= 0; i--) {
       const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
@@ -193,7 +244,9 @@ const AdminDashboard = ({
       if (!student.createdAt) return;
       const studentDate = new Date(student.createdAt);
       const mIndex = monthsData.findIndex(
-        (m) => m.month === studentDate.getMonth() && m.year === studentDate.getFullYear()
+        (m) =>
+          m.month === studentDate.getMonth() &&
+          m.year === studentDate.getFullYear(),
       );
       if (mIndex !== -1) {
         monthsData[mIndex].Enrollments += 1;
@@ -205,7 +258,11 @@ const AdminDashboard = ({
   }, [students]);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-6"
+    >
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         <KpiCard
@@ -265,23 +322,39 @@ const AdminDashboard = ({
                 <table className="w-full text-sm text-left border-collapse">
                   <thead className="text-muted-foreground bg-muted/30 border-b border-border/50">
                     <tr>
-                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Student ID</th>
-                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Student Name</th>
-                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Address</th>
-                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Course</th>
-                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Admission Date</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                        Student ID
+                      </th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                        Student Name
+                      </th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                        Address
+                      </th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                        Course
+                      </th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                        Admission Date
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
                     {recentEnrollments.map((student) => (
-                      <tr key={student._id} className="hover:bg-muted/30 transition-colors group">
+                      <tr
+                        key={student._id}
+                        className="hover:bg-muted/30 transition-colors group"
+                      >
                         <td className="py-3 px-4 text-muted-foreground font-mono whitespace-nowrap">
                           {getStudentId(student) || "-"}
                         </td>
                         <td className="py-3 px-4 text-foreground font-medium whitespace-nowrap">
                           {student.name}
                         </td>
-                        <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate" title={student.address}>
+                        <td
+                          className="py-3 px-4 text-muted-foreground max-w-[200px] truncate"
+                          title={student.address}
+                        >
                           {student.address || "-"}
                         </td>
                         <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">
@@ -335,7 +408,10 @@ const AdminDashboard = ({
                       animationDuration={1500}
                     >
                       {monthlyChartData.data.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={CHART_COLORS[index % CHART_COLORS.length]}
+                        />
                       ))}
                     </Pie>
                     <Tooltip
@@ -344,7 +420,8 @@ const AdminDashboard = ({
                         borderColor: "hsl(var(--border))",
                         borderRadius: "8px",
                         color: "hsl(var(--foreground))",
-                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+                        boxShadow:
+                          "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
                       }}
                       itemStyle={{ fontWeight: 600 }}
                     />
@@ -353,7 +430,9 @@ const AdminDashboard = ({
                       height={36}
                       iconType="circle"
                       formatter={(value) => (
-                        <span className="text-muted-foreground text-sm font-medium ml-1">{value}</span>
+                        <span className="text-muted-foreground text-sm font-medium ml-1">
+                          {value}
+                        </span>
                       )}
                     />
                   </PieChart>
@@ -378,7 +457,11 @@ const TeacherDashboard = ({ navigate, user, batches, isLoading }) => {
   }, [batches, user?.email]);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-6"
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         <KpiCard
           isLoading={isLoading}
@@ -390,7 +473,10 @@ const TeacherDashboard = ({ navigate, user, batches, isLoading }) => {
         <KpiCard
           isLoading={isLoading}
           title="Total Students"
-          value={myBatches.reduce((acc, curr) => acc + (curr.students?.length || 0), 0)}
+          value={myBatches.reduce(
+            (acc, curr) => acc + (curr.students?.length || 0),
+            0,
+          )}
           icon={Users}
           colorType="success"
         />
@@ -414,7 +500,11 @@ const TeacherDashboard = ({ navigate, user, batches, isLoading }) => {
               {myBatches.map((batch) => (
                 <div
                   key={batch._id}
-                  onClick={() => navigate(`/batches/${batch._id}`, { state: { batchId: batch._id } })}
+                  onClick={() =>
+                    navigate(`/batches/${batch._id}`, {
+                      state: { batchId: batch._id },
+                    })
+                  }
                   className="p-4 border border-border rounded-xl hover:border-primary/50 hover:bg-muted/30 transition-all cursor-pointer group shadow-sm"
                 >
                   <div className="flex justify-between items-start mb-2">
@@ -423,7 +513,8 @@ const TeacherDashboard = ({ navigate, user, batches, isLoading }) => {
                         {batch.name}
                       </h4>
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                        <Clock size={12} /> {batch.weekday} • {batch.startTime} - {batch.endTime}
+                        <Clock size={12} /> {batch.weekday} • {batch.startTime}{" "}
+                        - {batch.endTime}
                       </p>
                     </div>
                     <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-1 rounded-md border border-primary/20 shrink-0">
@@ -434,7 +525,9 @@ const TeacherDashboard = ({ navigate, user, batches, isLoading }) => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">No assigned batches found.</div>
+            <div className="text-center py-8 text-muted-foreground">
+              No assigned batches found.
+            </div>
           )}
         </SectionCard>
       </div>
@@ -444,18 +537,27 @@ const TeacherDashboard = ({ navigate, user, batches, isLoading }) => {
 
 const StudentDashboard = ({ user, isLoading }) => {
   const currentDate = new Date();
-  
+
   const activeCoursesCount = useMemo(() => {
-    return user?.mainClasses?.filter((cls) => {
-      if (!cls.startDate || !cls.endDate) return false;
-      return currentDate >= new Date(cls.startDate) && currentDate <= new Date(cls.endDate);
-    }).length || 0;
+    return (
+      user?.mainClasses?.filter((cls) => {
+        if (!cls.startDate || !cls.endDate) return false;
+        return (
+          currentDate >= new Date(cls.startDate) &&
+          currentDate <= new Date(cls.endDate)
+        );
+      }).length || 0
+    );
   }, [user?.mainClasses, currentDate]);
 
   const myBatches = user?.batches || [];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-6"
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         <KpiCard
           isLoading={isLoading}
@@ -474,15 +576,21 @@ const StudentDashboard = ({ user, isLoading }) => {
             ) : myBatches.length > 0 ? (
               <div className="space-y-3">
                 {myBatches.map((batch) => (
-                  <div key={batch._id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-muted/30 border border-border rounded-xl shadow-sm">
+                  <div
+                    key={batch._id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-muted/30 border border-border rounded-xl shadow-sm"
+                  >
                     <div className="flex items-center gap-4">
                       <div className="h-12 w-12 rounded-lg bg-primary/10 text-primary flex flex-col items-center justify-center font-bold border border-primary/20 shrink-0">
                         <Calendar size={20} />
                       </div>
                       <div>
-                        <h4 className="font-bold text-foreground">{batch.name}</h4>
+                        <h4 className="font-bold text-foreground">
+                          {batch.name}
+                        </h4>
                         <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                          <Clock size={12} /> {batch.weekday} • {batch.startTime} - {batch.endTime}
+                          <Clock size={12} /> {batch.weekday} •{" "}
+                          {batch.startTime} - {batch.endTime}
                         </p>
                       </div>
                     </div>
@@ -530,7 +638,7 @@ export default function Dashboard() {
     }
     if (!batches || batches.length === 0) fetchBatches();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role]); 
+  }, [role]);
 
   // Fetch missing student progress silently in the background
   useEffect(() => {
@@ -551,11 +659,15 @@ export default function Dashboard() {
   // 2. MEMOIZED METRICS (Replaces `useState` and manual updates)
   const recentEnrollments = useMemo(() => {
     if (!students || !allClass) return [];
-    
+
     const mainClassMap = new Map(allClass.map((cls) => [cls._id, cls.name]));
-    
+
     return [...students]
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime(),
+      )
       .slice(0, 6)
       .map((student) => {
         const classLabels = (student.mainClasses || [])
@@ -568,7 +680,9 @@ export default function Dashboard() {
           courses: classLabels,
           admissionDate: student.createdAt
             ? new Date(student.createdAt).toLocaleDateString("en-IN", {
-                day: "numeric", month: "short", year: "numeric",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
               })
             : "-",
         };
@@ -577,7 +691,7 @@ export default function Dashboard() {
 
   const currentStudentsCount = useMemo(() => {
     if (!students) return 0;
-    
+
     return students.filter((student) => {
       const classIds = (student.mainClasses || []).map((cls) => cls._id || cls);
       if (classIds.length === 0) return true;
@@ -599,7 +713,11 @@ export default function Dashboard() {
   // Page entry animations
   const pageVariants = {
     initial: { opacity: 0, y: 15 },
-    animate: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
+    animate: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.4, ease: "easeOut" },
+    },
     exit: { opacity: 0, y: -15 },
   };
 
@@ -645,10 +763,7 @@ export default function Dashboard() {
         />
       )}
       {role === "Student" && (
-        <StudentDashboard 
-          user={user} 
-          isLoading={isLoading} 
-        />
+        <StudentDashboard user={user} isLoading={isLoading} />
       )}
     </motion.div>
   );

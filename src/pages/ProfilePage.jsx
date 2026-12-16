@@ -513,13 +513,13 @@ const ProfilePage = () => {
       return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), 1);
     };
     const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
-    const eligibleCourseNames = new Set([
-      "Coaching - GCC XI STUDENTS",
-      "R.K. Self Employed Ladies Tailoring",
-      "S.K. Self Employed Ladies Tailoring",
-      "M.K. Self Employed Ladies Tailoring",
-    ]);
-    const courseMap = new Map((profileData.mainClasses || []).map((item) => typeof item === "object" ? item : allClass?.find((c) => String(c._id) === String(item))).filter((course) => course && eligibleCourseNames.has(String(course.name || course.courseName || course.title || "").trim())).map((course) => [String(course._id), course]));
+    // const eligibleCourseNames = new Set([
+    //   "Coaching - GCC XI STUDENTS",
+    //   "R.K. Self Employed Ladies Tailoring",
+    //   "S.K. Self Employed Ladies Tailoring",
+    //   "M.K. Self Employed Ladies Tailoring",
+    // ]);
+    const courseMap = new Map((profileData.mainClasses || []).map((item) => typeof item === "object" ? item : allClass?.find((c) => String(c._id) === String(item))).filter((course) => course).map((course) => [String(course._id), course]));
     const courses = [...courseMap.values()];
     const isSuccessful = (record) => Boolean(record && (record.PaidAt || record.paidAt || String(record.status || "").toLowerCase() === "paid" || String(record.paymentStatus || "").toLowerCase() === "paid"));
     const recordMonth = (record) => parseMonth(record?.month) || (record?.PaidAt || record?.paidAt || record?.paymentDate ? new Date(new Date(record.PaidAt || record.paidAt || record.paymentDate).getFullYear(), new Date(record.PaidAt || record.paidAt || record.paymentDate).getMonth(), 1) : null);

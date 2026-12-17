@@ -2,6 +2,47 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@layer base {
+  html {
+    font-family: "Inter", system-ui, sans-serif;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  .font-serif-accent {
+    font-family: "Fraunces", Georgia, serif;
+  }
+
+  .font-mono-meta {
+    font-family: "JetBrains Mono", monospace;
+  }
+}
+
+/* 3D Spatial Utilities */
+.scene-3d {
+  perspective: 1400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+/* Subtle Architectural Grid Background */
+.bg-architectural-grid {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, hsl(var(--border) / 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.45) 1px, transparent 1px);
+}
+
 /* =========================================
    LIGHT MODE — PREMIUM SAAS DESIGN
 ========================================= */

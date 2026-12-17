@@ -1,6 +1,7 @@
 import { AnimatePresence } from "framer-motion";
 import LoginModal from "./components/Login/LoginModal";
 import LandingPage from "./pages/LandingPage";
+import AboutPage from "./pages/AboutPage";
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import {
@@ -37,6 +38,7 @@ import FeesYearlyStatus from "./pages/FeesYearlyStatus";
 import IdCard from "./components/IDcard/IdCard";
 import AccessDenied from "./pages/AccessDenied";
 import { HelmetProvider } from "react-helmet-async";
+import { CoursesBrief } from "./pages/CoursesBriefPage";
 
 const App = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -208,6 +210,8 @@ const App = () => {
             </Route>
 
             <Route path="/home" element={<LandingPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/courses-brief" element={<CoursesBrief />} />
 
             {/* ACCESS DENIED & 404 ROUTES */}
             <Route path="/access-denied" element={<AccessDenied />} />

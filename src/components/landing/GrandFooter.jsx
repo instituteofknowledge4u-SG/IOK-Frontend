@@ -34,10 +34,10 @@ const INSTITUTE = {
   weekend: "Friday: Closed",
   quickLinks: [
     { name: "About Us", url: "/about" },
-    { name: "Our Courses", url: "/courses" },
+    { name: "Our Courses", url: "/courses-brief" },
     { name: "Admissions", url: "/admissions" },
-    { name: "Student Dashboard", url: "/student-profile" },
-    { name: "Notice Board", url: "/notices" },
+    // { name: "Student Dashboard", url: "/student-profile" },
+    // { name: "Notice Board", url: "/notices" },
   ],
   socials: [
     { name: "Facebook", icon: Facebook, url: "https://www.facebook.com" },

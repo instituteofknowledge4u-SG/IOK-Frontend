@@ -9,7 +9,7 @@ import useUiStateStore from "../../stores/useUiStateStore";
 
 const NAV_ITEMS = [
   { label: "Courses", to: "/courses-brief" },
-  // { label: "Admissions", to: "/admissions" },
+  { label: "Admissions", to: "/admissions" },
   // { label: "Notices", to: "/notices" },
   { label: "About", to: "/about" },
 ];

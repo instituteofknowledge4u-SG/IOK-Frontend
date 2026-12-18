@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /student-profile
+Disallow: /admin
+Disallow: /teacher
+Disallow: /api/
+
+Sitemap: https://instituteofknowledge.in/sitemap.xml

@@ -216,7 +216,7 @@ export const HeroStage = () => {
             </Link>
 
             <Link
-              to="/courses"
+              to="/courses-brief"
               className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-card/80 backdrop-blur-md border border-border hover:border-primary/50 text-foreground font-display font-bold text-sm uppercase tracking-wider transition-all duration-300 hover:-translate-y-0.5"
             >
               <Compass size={16} className="text-primary" />

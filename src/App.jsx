@@ -39,6 +39,9 @@ import IdCard from "./components/IDcard/IdCard";
 import AccessDenied from "./pages/AccessDenied";
 import { HelmetProvider } from "react-helmet-async";
 import { CoursesBrief } from "./pages/CoursesBriefPage";
+import { AdmissionsPage } from "./pages/AdmissionsPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsOfServicePage from "./pages/TermsOfServicePage";
 
 const App = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -212,6 +215,9 @@ const App = () => {
             <Route path="/home" element={<LandingPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/courses-brief" element={<CoursesBrief />} />
+            <Route path="/admissions" element={<AdmissionsPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms-of-service" element={<TermsOfServicePage />} />
 
             {/* ACCESS DENIED & 404 ROUTES */}
             <Route path="/access-denied" element={<AccessDenied />} />

@@ -49,6 +49,10 @@ import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import TermsOfServicePage from "./pages/TermsOfServicePage";
 import RoomPage from "./pages/EventManagement/RoomPage";
 import { NetworkStatusBanner } from "./components/UI/NetworkStatusBanner";
+import EventManagementOverview from "./pages/EventManagement/EventManagementOverview";
+import GroupPage from "./pages/EventManagement/GroupPage";
+import EventPage from "./pages/EventManagement/EventPage";
+import ParticipantsPage from "./pages/EventManagement/ParticipantsPage";
 
 const App = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -190,14 +194,14 @@ const App = () => {
                   /> */}
 
                     <Route path="/eventmanagement">
-                      <Route index element={<Navigate to="room" replace />} />
+                      <Route index element={<EventManagementOverview />} />
                       <Route path="room" element={<RoomPage />} />
-                      {/* <Route path="group" element={<EventGroupsPage />} />
-                    <Route path="event" element={<EventsListPage />} />
-                    <Route
-                      path="participants"
-                      element={<EventParticipantsPage />}
-                    /> */}
+                      <Route path="group" element={<GroupPage />} />
+                      <Route path="event" element={<EventPage />} />
+                      <Route
+                        path="participants"
+                        element={<ParticipantsPage />}
+                      />
                     </Route>
 
                     <Route path="/teachers" element={<AllTeachers />} />

@@ -1,4 +1,6 @@
 /* src/index.css */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -78,7 +80,7 @@
   --sidebar-border: #e8ecf4;
 
   /* Modern Geometric Typography */
-  --font-sans: "Urbanist", "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Urbanist", "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif-accent: "Urbanist", "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-mono-meta: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -234,7 +236,7 @@
   --color-surface-tint: var(--surface-tint);
 
   /* Typography */
-  --font-sans: "Urbanist", "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Urbanist", "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Urbanist", "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -249,7 +251,7 @@
 }
 
 /* =========================================
-   BASE STYLES & TYPOGRAPHY POLISH
+   BASE STYLES & SCROLLBAR FIXES
 ========================================= */
 
 @layer base {
@@ -262,12 +264,14 @@
   html {
     min-height: 100%;
     scroll-behavior: smooth;
-    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     font-family: var(--font-sans);
     background-color: var(--background);
     color: var(--foreground);
+    /* Hide outer vertical scrollbar cleanly across Firefox, Edge, Chrome & Safari */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   body {
@@ -287,8 +291,13 @@
       background-color 180ms ease,
       color 180ms ease;
 
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
   }
 
   h1,
@@ -363,26 +372,6 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 13%, transparent);
     outline: none;
   }
-
-  /* Browser Scrollbars */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border: 2px solid var(--background);
-    border-radius: 999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--muted-foreground);
-  }
 }
 
 /* =========================================
@@ -446,6 +435,42 @@
   }
 
   /* Scrollbars */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hover-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .hover-scrollbar:hover {
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .hover-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .hover-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .hover-scrollbar::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  .hover-scrollbar:hover::-webkit-scrollbar-thumb {
+    background: var(--border);
+  }
+
   .custom-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
@@ -467,15 +492,6 @@
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: var(--muted-foreground);
-  }
-
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
   }
 
   /* Elevated Cards */

@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import React, {
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -12,7 +18,7 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  X
+  X,
 } from "lucide-react";
 import useBatchStore from "../../stores/useBatchStore";
 import useAuthStore from "../../stores/useAuthStore";
@@ -22,6 +28,7 @@ import { generateSlug } from "../../util/generateSlug";
 import { TRADES, getTradeLabel } from "../../constants/trades";
 import { filterBatchesForTeacher } from "../../util/teacherAccessControl";
 import { Helmet } from "react-helmet-async";
+import { useOnReconnect } from "../../hooks/useOnReconnect";
 
 // ==========================================
 // 1. CONSTANTS & HELPERS
@@ -118,7 +125,9 @@ const getStartAndEndInitials = (name, email) => {
 };
 
 const getAvatarColorPalette = (seedString = "") => {
-  const str = String(seedString || "default").trim().toLowerCase();
+  const str = String(seedString || "default")
+    .trim()
+    .toLowerCase();
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash);
@@ -144,60 +153,62 @@ const resolveAvatarUrl = (src, user) => {
   return null;
 };
 
-const UserAvatar = React.memo(({ user, src, name, email, className = "w-6 h-6 text-[10px]" }) => {
-  const resolvedName = name ?? user?.name ?? "";
-  const resolvedEmail = email ?? user?.email ?? "";
-  const resolvedSrc = useMemo(() => resolveAvatarUrl(src, user), [src, user]);
+const UserAvatar = React.memo(
+  ({ user, src, name, email, className = "w-6 h-6 text-[10px]" }) => {
+    const resolvedName = name ?? user?.name ?? "";
+    const resolvedEmail = email ?? user?.email ?? "";
+    const resolvedSrc = useMemo(() => resolveAvatarUrl(src, user), [src, user]);
 
-  const [imgError, setImgError] = useState(() =>
-    resolvedSrc ? failedUrlCache.has(resolvedSrc) : false
-  );
+    const [imgError, setImgError] = useState(() =>
+      resolvedSrc ? failedUrlCache.has(resolvedSrc) : false,
+    );
 
-  useEffect(() => {
-    setImgError(resolvedSrc ? failedUrlCache.has(resolvedSrc) : false);
-  }, [resolvedSrc]);
+    useEffect(() => {
+      setImgError(resolvedSrc ? failedUrlCache.has(resolvedSrc) : false);
+    }, [resolvedSrc]);
 
-  const initials = useMemo(
-    () => getStartAndEndInitials(resolvedName, resolvedEmail),
-    [resolvedName, resolvedEmail]
-  );
+    const initials = useMemo(
+      () => getStartAndEndInitials(resolvedName, resolvedEmail),
+      [resolvedName, resolvedEmail],
+    );
 
-  const colorPalette = useMemo(
-    () =>
-      getAvatarColorPalette(
-        resolvedName || resolvedEmail || user?._id || user?.id
-      ),
-    [resolvedName, resolvedEmail, user?._id, user?.id]
-  );
+    const colorPalette = useMemo(
+      () =>
+        getAvatarColorPalette(
+          resolvedName || resolvedEmail || user?._id || user?.id,
+        ),
+      [resolvedName, resolvedEmail, user?._id, user?.id],
+    );
 
-  const shouldShowImage = Boolean(resolvedSrc && !imgError);
+    const shouldShowImage = Boolean(resolvedSrc && !imgError);
 
-  const handleImageError = () => {
-    if (resolvedSrc) failedUrlCache.add(resolvedSrc);
-    setImgError(true);
-  };
+    const handleImageError = () => {
+      if (resolvedSrc) failedUrlCache.add(resolvedSrc);
+      setImgError(true);
+    };
 
-  return (
-    <div
-      title={resolvedName || resolvedEmail || "Instructor"}
-      className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden rounded-full font-extrabold tracking-wider border shadow-sm transition-all ${
-        shouldShowImage ? "bg-muted border-border" : colorPalette
-      } ${className}`}
-    >
-      {shouldShowImage ? (
-        <img
-          src={resolvedSrc}
-          alt={resolvedName || "Avatar"}
-          loading="lazy"
-          onError={handleImageError}
-          className="w-full h-full object-cover"
-        />
-      ) : (
-        <span className="leading-none drop-shadow-sm">{initials}</span>
-      )}
-    </div>
-  );
-});
+    return (
+      <div
+        title={resolvedName || resolvedEmail || "Instructor"}
+        className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden rounded-full font-extrabold tracking-wider border shadow-sm transition-all ${
+          shouldShowImage ? "bg-muted border-border" : colorPalette
+        } ${className}`}
+      >
+        {shouldShowImage ? (
+          <img
+            src={resolvedSrc}
+            alt={resolvedName || "Avatar"}
+            loading="lazy"
+            onError={handleImageError}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span className="leading-none drop-shadow-sm">{initials}</span>
+        )}
+      </div>
+    );
+  },
+);
 UserAvatar.displayName = "UserAvatar";
 
 // ==========================================
@@ -219,91 +230,116 @@ const ScrollToTopButton = React.memo(({ isVisible, onScrollTop }) => (
   </AnimatePresence>
 ));
 
-const Pagination = React.memo(({
-  currentPage,
-  totalPages,
-  startIndex,
-  itemsPerPage,
-  totalItems,
-  onPageChange,
-}) => {
-  if (totalPages <= 1) return null;
+const Pagination = React.memo(
+  ({
+    currentPage,
+    totalPages,
+    startIndex,
+    itemsPerPage,
+    totalItems,
+    onPageChange,
+  }) => {
+    if (totalPages <= 1) return null;
 
-  const getPageNumbers = () => {
-    const pages = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    const getPageNumbers = () => {
+      const pages = [];
+      if (totalPages <= 7) {
+        for (let i = 1; i <= totalPages; i++) pages.push(i);
+        return pages;
+      }
+      if (currentPage <= 3) {
+        pages.push(1, 2, 3, 4, "...", totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(
+          1,
+          "...",
+          totalPages - 3,
+          totalPages - 2,
+          totalPages - 1,
+          totalPages,
+        );
+      } else {
+        pages.push(
+          1,
+          "...",
+          currentPage - 1,
+          currentPage,
+          currentPage + 1,
+          "...",
+          totalPages,
+        );
+      }
       return pages;
-    }
-    if (currentPage <= 3) {
-      pages.push(1, 2, 3, 4, "...", totalPages);
-    } else if (currentPage >= totalPages - 2) {
-      pages.push(1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-    } else {
-      pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
-    }
-    return pages;
-  };
+    };
 
-  return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full">
-      <p className="text-sm text-muted-foreground order-2 sm:order-1">
-        Showing <span className="font-medium text-foreground">{startIndex + 1}</span> to{" "}
-        <span className="font-medium text-foreground">
-          {Math.min(startIndex + itemsPerPage, totalItems)}
-        </span>{" "}
-        of <span className="font-medium text-foreground">{totalItems}</span> results
-      </p>
+    return (
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full">
+        <p className="text-sm text-muted-foreground order-2 sm:order-1">
+          Showing{" "}
+          <span className="font-medium text-foreground">{startIndex + 1}</span>{" "}
+          to{" "}
+          <span className="font-medium text-foreground">
+            {Math.min(startIndex + itemsPerPage, totalItems)}
+          </span>{" "}
+          of <span className="font-medium text-foreground">{totalItems}</span>{" "}
+          results
+        </p>
 
-      <div className="flex items-center gap-1 order-1 sm:order-2">
-        <button
-          onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
-          disabled={currentPage === 1}
-          className="p-2 rounded-md border border-transparent text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1 order-1 sm:order-2">
+          <button
+            onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
+            disabled={currentPage === 1}
+            className="p-2 rounded-md border border-transparent text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
 
-        <div className="flex items-center gap-1">
-          {getPageNumbers().map((number, idx) =>
-            number === "..." ? (
-              <span key={`ellipsis-${idx}`} className="w-8 flex justify-center text-muted-foreground text-sm">
-                ...
-              </span>
-            ) : (
-              <button
-                key={number}
-                onClick={() => onPageChange(number)}
-                className={`w-8 h-8 rounded-md text-sm font-medium transition-colors ${
-                  currentPage === number
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-foreground hover:bg-muted"
-                }`}
-              >
-                {number}
-              </button>
-            )
-          )}
+          <div className="flex items-center gap-1">
+            {getPageNumbers().map((number, idx) =>
+              number === "..." ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="w-8 flex justify-center text-muted-foreground text-sm"
+                >
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={number}
+                  onClick={() => onPageChange(number)}
+                  className={`w-8 h-8 rounded-md text-sm font-medium transition-colors ${
+                    currentPage === number
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {number}
+                </button>
+              ),
+            )}
+          </div>
+
+          <button
+            onClick={() => onPageChange(Math.min(currentPage + 1, totalPages))}
+            disabled={currentPage === totalPages}
+            className="p-2 rounded-md border border-transparent text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
-
-        <button
-          onClick={() => onPageChange(Math.min(currentPage + 1, totalPages))}
-          disabled={currentPage === totalPages}
-          className="p-2 rounded-md border border-transparent text-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
       </div>
-    </div>
-  );
-});
+    );
+  },
+);
 
 const EmptyState = React.memo(({ isSearchActive }) => (
   <div className="bg-background rounded-xl border border-border/60 border-dashed p-16 flex flex-col items-center justify-center text-muted-foreground">
     <div className="bg-muted w-16 h-16 rounded-full flex items-center justify-center mb-4">
       <Search className="w-8 h-8 text-muted-foreground/50" />
     </div>
-    <h3 className="text-lg font-semibold text-foreground tracking-tight">No batches found</h3>
+    <h3 className="text-lg font-semibold text-foreground tracking-tight">
+      No batches found
+    </h3>
     <p className="text-sm mt-1 text-center max-w-sm">
       {isSearchActive
         ? "Try adjusting your search terms or filters."
@@ -370,7 +406,6 @@ const ConfirmModal = ({
   );
 };
 
-
 // ==========================================
 // 3. MAIN CONTAINER COMPONENT
 // ==========================================
@@ -379,14 +414,14 @@ const BatchList = () => {
   const { user } = useAuthStore();
   const userRole = useAuthStore((state) => state.userRole);
   const batchTradeMap = useTradeStore((state) => state.batchTradeMap);
-
+  
   // Cached teachers from useUserStore to hydrate instructor avatars
   const rawTeachers = useUserStore((state) => state.teachers);
   const getTeachers = useUserStore((state) => state.getTeachers);
 
   const teachersList = useMemo(
     () => (Array.isArray(rawTeachers) ? rawTeachers : rawTeachers?.data || []),
-    [rawTeachers]
+    [rawTeachers],
   );
 
   const teachersCacheMap = useMemo(() => {
@@ -416,27 +451,34 @@ const BatchList = () => {
           }
           const cached =
             (t?._id && teachersCacheMap.byId.get(String(t._id))) ||
-            (t?.email &&
-              teachersCacheMap.byEmail.get(t.email.toLowerCase())) ||
+            (t?.email && teachersCacheMap.byEmail.get(t.email.toLowerCase())) ||
             (t?.name && teachersCacheMap.byName.get(t.name.toLowerCase()));
           return { ...t, ...(cached || {}) };
         });
       }
       if (batch.teacherEmail) {
         const cached = teachersCacheMap.byEmail.get(
-          batch.teacherEmail.toLowerCase()
+          batch.teacherEmail.toLowerCase(),
         );
-        return [cached || { email: batch.teacherEmail, name: batch.teacherEmail }];
+        return [
+          cached || { email: batch.teacherEmail, name: batch.teacherEmail },
+        ];
       }
       return [];
     },
-    [teachersCacheMap]
+    [teachersCacheMap],
   );
 
   // Initialize states with values from sessionStorage if they exist
-  const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem("batchDirectory_search") || "");
-  const [selectedTradeId, setSelectedTradeId] = useState(() => sessionStorage.getItem("batchDirectory_trade") || "");
-  const [selectedWeekday, setSelectedWeekday] = useState(() => sessionStorage.getItem("batchDirectory_weekday") || "");
+  const [searchQuery, setSearchQuery] = useState(
+    () => sessionStorage.getItem("batchDirectory_search") || "",
+  );
+  const [selectedTradeId, setSelectedTradeId] = useState(
+    () => sessionStorage.getItem("batchDirectory_trade") || "",
+  );
+  const [selectedWeekday, setSelectedWeekday] = useState(
+    () => sessionStorage.getItem("batchDirectory_weekday") || "",
+  );
   const [currentPage, setCurrentPage] = useState(() => {
     const savedPage = sessionStorage.getItem("batchDirectory_page");
     return savedPage ? parseInt(savedPage, 10) : 1;
@@ -463,6 +505,8 @@ const BatchList = () => {
     fetchBatches();
   }, [fetchBatches]);
 
+  useOnReconnect(fetchBatches);
+
   const handleScroll = (e) => {
     const scrollTop = e.target.scrollTop;
     setIsScrolled(scrollTop > 10);
@@ -476,35 +520,47 @@ const BatchList = () => {
   }, []);
 
   // Update Handlers saving to Session Storage
-  const handleSearchChange = useCallback((val) => {
-    setSearchQuery(val);
-    sessionStorage.setItem("batchDirectory_search", val);
-    setCurrentPage(1);
-    sessionStorage.setItem("batchDirectory_page", "1");
-    scrollToTop();
-  }, [scrollToTop]);
+  const handleSearchChange = useCallback(
+    (val) => {
+      setSearchQuery(val);
+      sessionStorage.setItem("batchDirectory_search", val);
+      setCurrentPage(1);
+      sessionStorage.setItem("batchDirectory_page", "1");
+      scrollToTop();
+    },
+    [scrollToTop],
+  );
 
-  const handleTradeChange = useCallback((val) => {
-    setSelectedTradeId(val);
-    sessionStorage.setItem("batchDirectory_trade", val);
-    setCurrentPage(1);
-    sessionStorage.setItem("batchDirectory_page", "1");
-    scrollToTop();
-  }, [scrollToTop]);
+  const handleTradeChange = useCallback(
+    (val) => {
+      setSelectedTradeId(val);
+      sessionStorage.setItem("batchDirectory_trade", val);
+      setCurrentPage(1);
+      sessionStorage.setItem("batchDirectory_page", "1");
+      scrollToTop();
+    },
+    [scrollToTop],
+  );
 
-  const handleWeekdayChange = useCallback((val) => {
-    setSelectedWeekday(val);
-    sessionStorage.setItem("batchDirectory_weekday", val);
-    setCurrentPage(1);
-    sessionStorage.setItem("batchDirectory_page", "1");
-    scrollToTop();
-  }, [scrollToTop]);
+  const handleWeekdayChange = useCallback(
+    (val) => {
+      setSelectedWeekday(val);
+      sessionStorage.setItem("batchDirectory_weekday", val);
+      setCurrentPage(1);
+      sessionStorage.setItem("batchDirectory_page", "1");
+      scrollToTop();
+    },
+    [scrollToTop],
+  );
 
-  const handlePageChange = useCallback((page) => {
-    setCurrentPage(page);
-    sessionStorage.setItem("batchDirectory_page", page.toString());
-    scrollToTop();
-  }, [scrollToTop]);
+  const handlePageChange = useCallback(
+    (page) => {
+      setCurrentPage(page);
+      sessionStorage.setItem("batchDirectory_page", page.toString());
+      scrollToTop();
+    },
+    [scrollToTop],
+  );
 
   // Filter batches for teachers/students
   const batchesForUser = useMemo(() => {
@@ -566,7 +622,8 @@ const BatchList = () => {
           getWeekdayOrder(a.weekday) - getWeekdayOrder(b.weekday);
         if (dayDifference !== 0) return dayDifference;
 
-        const timeDifference = getTimeValue(a.startTime) - getTimeValue(b.startTime);
+        const timeDifference =
+          getTimeValue(a.startTime) - getTimeValue(b.startTime);
         if (timeDifference !== 0) return timeDifference;
 
         return String(a.name || "").localeCompare(String(b.name || ""));
@@ -591,7 +648,10 @@ const BatchList = () => {
   }, [totalPages, currentPage]);
 
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedBatches = filteredBatches.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedBatches = filteredBatches.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
 
   const getHeaderContent = (role) => {
     switch (role) {
@@ -631,7 +691,6 @@ const BatchList = () => {
       </Helmet>
 
       <div className="max-w-7xl mx-auto w-full flex flex-col h-full overflow-hidden relative">
-        
         {/* Sticky Header Section */}
         <div
           className={`sticky top-0 z-40 flex flex-col xl:flex-row xl:items-end justify-between gap-4 px-6 md:px-10 pb-4 transition-all duration-300 ${
@@ -644,9 +703,7 @@ const BatchList = () => {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               {title}
             </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {description}
-            </p>
+            <p className="text-muted-foreground mt-1 text-sm">{description}</p>
           </div>
 
           <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 w-full xl:w-auto shrink-0">
@@ -712,7 +769,9 @@ const BatchList = () => {
                 title="Refresh Data"
                 className="px-3 py-2.5 bg-background border border-border rounded-lg text-foreground hover:bg-muted disabled:opacity-50 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 flex items-center justify-center shrink-0"
               >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-primary" : "text-muted-foreground"}`} />
+                <RefreshCw
+                  className={`w-4 h-4 ${isLoading ? "animate-spin text-primary" : "text-muted-foreground"}`}
+                />
               </button>
 
               {userRole === "Admin" && (
@@ -728,7 +787,7 @@ const BatchList = () => {
         </div>
 
         {/* Scrollable Container */}
-        <div 
+        <div
           className="flex-1 overflow-y-auto custom-scrollbar px-6 md:px-10 py-4 relative"
           ref={scrollContainerRef}
           onScroll={handleScroll}
@@ -753,7 +812,11 @@ const BatchList = () => {
               ))}
             </div>
           ) : filteredBatches.length === 0 ? (
-            <EmptyState isSearchActive={!!searchQuery || !!selectedTradeId || !!selectedWeekday} />
+            <EmptyState
+              isSearchActive={
+                !!searchQuery || !!selectedTradeId || !!selectedWeekday
+              }
+            />
           ) : (
             <div className="flex flex-col relative pb-4">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-2">
@@ -796,29 +859,37 @@ const BatchList = () => {
                               <div className="flex items-center gap-2">
                                 <Clock className="w-4 h-4 shrink-0 opacity-70" />
                                 <span className="font-medium text-foreground">
-                                  {formatTime12Hour(batch.startTime)} - {formatTime12Hour(batch.endTime)}
+                                  {formatTime12Hour(batch.startTime)} -{" "}
+                                  {formatTime12Hour(batch.endTime)}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2.5">
                                 {resolvedTeachers.length > 0 ? (
                                   <div className="flex items-center -space-x-1.5 shrink-0">
-                                    {resolvedTeachers.slice(0, 3).map((teacher, idx) => (
-                                      <UserAvatar
-                                        key={teacher._id || teacher.email || idx}
-                                        user={teacher}
-                                        name={teacher.name}
-                                        email={teacher.email}
-                                        className="w-6 h-6 text-[10px] ring-2 ring-card"
-                                      />
-                                    ))}
+                                    {resolvedTeachers
+                                      .slice(0, 3)
+                                      .map((teacher, idx) => (
+                                        <UserAvatar
+                                          key={
+                                            teacher._id || teacher.email || idx
+                                          }
+                                          user={teacher}
+                                          name={teacher.name}
+                                          email={teacher.email}
+                                          className="w-6 h-6 text-[10px] ring-2 ring-card"
+                                        />
+                                      ))}
                                   </div>
                                 ) : (
                                   <User className="w-4 h-4 shrink-0 opacity-70" />
                                 )}
                                 <span className="truncate font-medium text-foreground">
-                                  {Array.isArray(batch.teachers) && batch.teachers.length > 0
+                                  {Array.isArray(batch.teachers) &&
+                                  batch.teachers.length > 0
                                     ? batch.teachers
-                                        .map((t) => t.name || t.email || "Unknown")
+                                        .map(
+                                          (t) => t.name || t.email || "Unknown",
+                                        )
                                         .join(", ")
                                     : batch.teacherEmail || "TBA"}
                                 </span>

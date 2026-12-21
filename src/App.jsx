@@ -2,7 +2,12 @@ import { AnimatePresence } from "framer-motion";
 import LoginModal from "./components/Login/LoginModal";
 import LandingPage from "./pages/LandingPage";
 import AboutPage from "./pages/AboutPage";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  BrowserRouter as Router,
+  Routes,
+} from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import {
   ProtectedRoute,
@@ -42,6 +47,12 @@ import { CoursesBrief } from "./pages/CoursesBriefPage";
 import { AdmissionsPage } from "./pages/AdmissionsPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import TermsOfServicePage from "./pages/TermsOfServicePage";
+import RoomPage from "./pages/EventManagement/RoomPage";
+import { NetworkStatusBanner } from "./components/UI/NetworkStatusBanner";
+import EventManagementOverview from "./pages/EventManagement/EventManagementOverview";
+import GroupPage from "./pages/EventManagement/GroupPage";
+import EventPage from "./pages/EventManagement/EventPage";
+import ParticipantsPage from "./pages/EventManagement/ParticipantsPage";
 
 const App = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -52,12 +63,15 @@ const App = () => {
 
   useEffect(() => {
     const initApp = async () => {
-      await loaduser();
-      setIsLoading(false);
+      try {
+        await loaduser();
+      } finally {
+        setIsLoading(false);
+      }
     };
 
     initApp();
-  }, []);
+  }, [loaduser]);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -75,78 +89,84 @@ const App = () => {
     }
   }, [isAuthenticated, openLoginModal, isLoading]);
 
-  if (isLoading) {
-    return <Loading />;
-  }
+  // if (isLoading) {
+  //   return <Loading />;
+  // }
 
   return (
     <HelmetProvider>
-      <AnimatePresence mode="Wait">
-        <Router>
-          <Toaster />
-          <LoginModal />
-          <Routes>
-            <Route element={<ProtectedRoute />}>
-              <Route element={<NavigationLayout />}>
-                {/* ==========================================
+      <Loading isLoading={isLoading} />
+      {!isLoading && (
+        <AnimatePresence mode="Wait">
+          <Router>
+            <Toaster />
+            <NetworkStatusBanner />
+            <LoginModal />
+            <Routes>
+              <Route element={<ProtectedRoute />}>
+                <Route element={<NavigationLayout />}>
+                  {/* ==========================================
                   ROLE: ALL USERS (Admin, Teacher, Student)
                   ========================================== */}
-                <Route
-                  element={
-                    <ProtectedRouteRoleBased
-                      allowedRoles={["Admin", "Teacher", "Student"]}
+                  <Route
+                    element={
+                      <ProtectedRouteRoleBased
+                        allowedRoles={["Admin", "Teacher", "Student"]}
+                      />
+                    }
+                  >
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route
+                      path="/profile/:username"
+                      element={<ProfilePage />}
                     />
-                  }
-                >
-                  <Route path="/" element={<Dashboard />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/profile/:username" element={<ProfilePage />} />
-                  <Route
-                    path="/teachers/profile/:username"
-                    element={<ProfilePage />}
-                  />
-                  <Route
-                    path="/students/profile/:username"
-                    element={<ProfilePage />}
-                  />
+                    <Route
+                      path="/teachers/profile/:username"
+                      element={<ProfilePage />}
+                    />
+                    <Route
+                      path="/students/profile/:username"
+                      element={<ProfilePage />}
+                    />
 
-                  {/* SHARED ROUTES NOW PLACED HERE */}
-                  <Route
-                    path="/attendance-status"
-                    element={<AttendanceStatus />}
-                  />
-                  <Route
-                    path="/fees-yearly-status"
-                    element={<FeesYearlyStatus />}
-                  />
+                    {/* SHARED ROUTES NOW PLACED HERE */}
+                    <Route
+                      path="/attendance-status"
+                      element={<AttendanceStatus />}
+                    />
+                    <Route
+                      path="/fees-yearly-status"
+                      element={<FeesYearlyStatus />}
+                    />
 
-                  {/* BATCH VIEWING ROUTES */}
-                  <Route path="/batches" element={<BatchList />} />
-                  <Route
-                    path="/batches/:batchName"
-                    element={<BatchDetails />}
-                  />
-                </Route>
+                    {/* BATCH VIEWING ROUTES */}
+                    <Route path="/batches" element={<BatchList />} />
+                    <Route
+                      path="/batches/:batchName"
+                      element={<BatchDetails />}
+                    />
+                  </Route>
 
-                {/* ==========================================
+                  {/* ==========================================
                   ROLE: STAFF ONLY (Admin, Teacher)
                   ========================================== */}
-                <Route
-                  element={
-                    <ProtectedRouteRoleBased
-                      allowedRoles={["Admin", "Teacher"]}
-                    />
-                  }
-                >
-                  <Route path="/attendance" element={<AttendancePage />} />
-                  <Route path="/students" element={<AllStudents />} />
-                </Route>
+                  <Route
+                    element={
+                      <ProtectedRouteRoleBased
+                        allowedRoles={["Admin", "Teacher"]}
+                      />
+                    }
+                  >
+                    <Route path="/attendance" element={<AttendancePage />} />
+                    <Route path="/students" element={<AllStudents />} />
+                  </Route>
 
-                {/* ==========================================
+                  {/* ==========================================
                   ROLE: (Teacher , Student)
                   ========================================== */}
 
-                {/* <Route
+                  {/* <Route
                 element={
                   <ProtectedRouteRoleBased
                     allowedRoles={["Student", "Teacher"]}
@@ -156,75 +176,93 @@ const App = () => {
                 <Route path="/idcard" element={<IdCard />} />
               </Route> */}
 
-                {/* ==========================================
+                  {/* ==========================================
                   ROLE: ADMIN ONLY
                   ========================================== */}
-                <Route
-                  element={<ProtectedRouteRoleBased allowedRoles={["Admin"]} />}
-                >
-                  {/* <Route
+                  <Route
+                    element={
+                      <ProtectedRouteRoleBased allowedRoles={["Admin"]} />
+                    }
+                  >
+                    {/* <Route
                     path="/students/studentprofile"
                     element={<StudentProfile />}
                   /> */}
-                  {/* <Route
+                    {/* <Route
                     path="/teachers/teacherprofile"
                     element={<TeacherProfile />}
                   /> */}
-                  <Route path="/teachers" element={<AllTeachers />} />
-                  <Route path="/fees" element={<Fees />} />
-                  <Route path="/courses">
-                    <Route index element={<CoursesPage />} />
-                    <Route
-                      path="/courses/:courseName"
-                      element={<CourseDetails />}
-                    />
 
+                    <Route path="/eventmanagement">
+                      <Route index element={<EventManagementOverview />} />
+                      <Route path="room" element={<RoomPage />} />
+                      <Route path="group" element={<GroupPage />} />
+                      <Route path="event" element={<EventPage />} />
+                      <Route
+                        path="participants"
+                        element={<ParticipantsPage />}
+                      />
+                    </Route>
+
+                    <Route path="/teachers" element={<AllTeachers />} />
+                    <Route path="/fees" element={<Fees />} />
+                    <Route path="/courses">
+                      <Route index element={<CoursesPage />} />
+                      <Route
+                        path="/courses/:courseName"
+                        element={<CourseDetails />}
+                      />
+
+                      <Route
+                        path="/courses/createcourse"
+                        element={<CreateCourse />}
+                      />
+                    </Route>
+                    <Route path="/registeruser" element={<RegisterNewUser />} />
+                    <Route path="/trades" element={<TradeManagement />} />
+
+                    {/* BATCH MANAGEMENT ROUTES */}
+                    <Route path="/batches/create" element={<CreateBatch />} />
                     <Route
-                      path="/courses/createcourse"
-                      element={<CreateCourse />}
+                      path="/batches/:batchName/edit"
+                      element={<EditBatch />}
                     />
                   </Route>
-                  <Route path="/registeruser" element={<RegisterNewUser />} />
-                  <Route path="/trades" element={<TradeManagement />} />
 
-                  {/* BATCH MANAGEMENT ROUTES */}
-                  <Route path="/batches/create" element={<CreateBatch />} />
-                  <Route
-                    path="/batches/:batchName/edit"
-                    element={<EditBatch />}
-                  />
-                </Route>
-
-                {/* ==========================================
+                  {/* ==========================================
                   ROLE: STUDENT ONLY
                   ========================================== */}
-                <Route
-                  element={
-                    <ProtectedRouteRoleBased allowedRoles={["Student"]} />
-                  }
-                >
-                  {/* <Route path="/student-profile" element={<StudentProfile />} /> */}
+                  <Route
+                    element={
+                      <ProtectedRouteRoleBased allowedRoles={["Student"]} />
+                    }
+                  >
+                    {/* <Route path="/student-profile" element={<StudentProfile />} /> */}
 
-                  {/* <Route path="/course-certificate" /> */}
-                  {/* <Route path="/admit-card" /> */}
-                  {/* <Route path="/registration-form" /> */}
+                    {/* <Route path="/course-certificate" /> */}
+                    {/* <Route path="/admit-card" /> */}
+                    {/* <Route path="/registration-form" /> */}
+                  </Route>
                 </Route>
               </Route>
-            </Route>
 
-            <Route path="/home" element={<LandingPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/courses-brief" element={<CoursesBrief />} />
-            <Route path="/admissions" element={<AdmissionsPage />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-      <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+              <Route path="/home" element={<LandingPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/courses-brief" element={<CoursesBrief />} />
+              <Route path="/admissions" element={<AdmissionsPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route
+                path="/terms-of-service"
+                element={<TermsOfServicePage />}
+              />
 
-            {/* ACCESS DENIED & 404 ROUTES */}
-            <Route path="/access-denied" element={<AccessDenied />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Router>
-      </AnimatePresence>
+              {/* ACCESS DENIED & 404 ROUTES */}
+              <Route path="/access-denied" element={<AccessDenied />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Router>
+        </AnimatePresence>
+      )}
     </HelmetProvider>
   );
 };

@@ -205,6 +205,12 @@ const App = () => {
                     </Route>
 
                     <Route path="/teachers" element={<AllTeachers />} />
+
+                    <Route
+                      path="/participants/profile/:username"
+                      element={<ProfilePage />}
+                    />
+
                     <Route path="/fees" element={<Fees />} />
                     <Route path="/courses">
                       <Route index element={<CoursesPage />} />
